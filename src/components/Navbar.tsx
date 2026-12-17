@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 // Import all bike images so we can reference them dynamically
-import bike1 from "../assets/bike1.png";
-import bike2 from "../assets/bike2.png";
-import bike3 from "../assets/bike3.png";
+import bike1 from "../assets/bike1.webp";
+import bike2 from "../assets/bike2.webp";
+import bike3 from "../assets/bike3.webp";
 
 const products = [
   { img: bike1, name: "VoltRider X" },

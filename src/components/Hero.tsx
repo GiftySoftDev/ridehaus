@@ -2,15 +2,42 @@ import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 
 // import images
-import bike1 from "../assets/bike1.png";
-import bike2 from "../assets/bike2.png";
-import bike3 from "../assets/bike3.png";
+import bike1 from "../assets/bike1.webp";
+import bike2 from "../assets/bike2.webp";
+import bike3 from "../assets/bike3.webp";
 
 const products = [
   { img: bike1, name: "VoltRider X" },
   { img: bike2, name: "TerraFlow" },
   { img: bike3, name: "TrailBlazer 500" },
 ];
+
+const bikeSources = products.map((p) => p.img);
+
+// Downloads and decodes every image before reporting ready
+const useImagesReady = (sources: string[]) => {
+  const [ready, setReady] = React.useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.allSettled(
+      sources.map((src) => {
+        const img = new Image();
+        img.src = src;
+        return img.decode();
+      }),
+    ).then(() => {
+      if (!cancelled) setReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sources]);
+
+  return ready;
+};
 
 // Angle (in degrees) between neighbouring product names on the dial.
 const NAME_SPREAD = 30;
@@ -58,6 +85,10 @@ const Hero: React.FC<HeroProps> = ({ activeIndex, setActiveIndex }) => {
   const [direction, setDirection] = React.useState(1);
   const touchStartY = useRef<number | null>(null);
 
+  const imagesReady = useImagesReady(bikeSources);
+  const readyRef = useRef(false);
+  readyRef.current = imagesReady;
+
   // Dial geometry (all derived from one growth value so everything stays concentric)
   const grow = useDialGrow();
   const outerSize = 440 + grow; // dashed circle
@@ -79,7 +110,7 @@ const Hero: React.FC<HeroProps> = ({ activeIndex, setActiveIndex }) => {
   const goTo = React.useCallback(
     (newIndex: number, forcedDir?: 1 | -1) => {
       const current = activeRef.current;
-      if (newIndex === current) return;
+      if (!readyRef.current || newIndex === current) return;
       setDirection(forcedDir ?? (newIndex > current ? 1 : -1));
       activeRef.current = newIndex;
       setActiveIndex(newIndex);
@@ -231,17 +262,19 @@ const Hero: React.FC<HeroProps> = ({ activeIndex, setActiveIndex }) => {
         style={{ bottom: "var(--dial-visible)" }}
       >
         <AnimatePresence custom={direction} mode="sync">
-          <motion.img
-            key={activeIndex}
-            src={products[activeIndex].img}
-            alt={products[activeIndex].name}
-            custom={direction}
-            variants={bikeVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            className="absolute w-auto max-w-[90vw] max-h-[92%] h-60 sm:h-80 md:h-90 lg:h-96 min-[90rem]:h-105 2xl:h-140 object-contain pointer-events-none drop-shadow-2xl origin-bottom"
-          />
+          {imagesReady && (
+            <motion.img
+              key={activeIndex}
+              src={products[activeIndex].img}
+              alt={products[activeIndex].name}
+              custom={direction}
+              variants={bikeVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="absolute w-auto max-w-[90vw] max-h-[92%] h-60 sm:h-80 md:h-90 lg:h-96 min-[90rem]:h-105 2xl:h-140 object-contain pointer-events-none drop-shadow-2xl origin-bottom"
+            />
+          )}
         </AnimatePresence>
       </div>
       {/* Center-Right Navigation Bullets */}
